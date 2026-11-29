@@ -433,6 +433,7 @@ export function createProtagonist(textures) {
   let tourStops = null;         // [{ id, index, label, tStart }] from cameraRig.getAutoplayStops()
   let tourActive = false;
   let lastTourHoldId = null;
+  let lastTourFrac = null;      // previous tour route fraction, to tell forward from reverse playback
   const moveDir = new THREE.Vector3();   // world travel direction (xz) while running
   let moving = false;
   let curFrac = 0;               // where along the route she currently is
@@ -572,7 +573,13 @@ export function createProtagonist(textures) {
         const runFrac = (local - HOLD_FRAC) / (1 - HOLD_FRAC);
         const frac = THREE.MathUtils.lerp(f0, f1, runFrac);
         routePointAtFraction(frac, targetPos);
-        routeTangentAt(frac, f1 >= f0 ? 1 : -1, moveDir);
+        // face the way she is actually moving along the route: forward normally, backward when the
+        // tour is scrubbed/played in reverse (e.g. the ping-pong profile banner)
+        const dirSign = lastTourFrac == null || Math.abs(frac - lastTourFrac) < 1e-6
+          ? (f1 >= f0 ? 1 : -1)
+          : Math.sign(frac - lastTourFrac);
+        routeTangentAt(frac, dirSign, moveDir);
+        lastTourFrac = frac;
         curFrac = frac;
         moving = true;
       }

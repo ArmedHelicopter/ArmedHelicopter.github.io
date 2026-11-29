@@ -20023,6 +20023,7 @@ function createProtagonist(textures) {
   let tourStops = null;
   let tourActive = false;
   let lastTourHoldId = null;
+  let lastTourFrac = null;
   const moveDir = new Ci();
   let moving = false;
   let curFrac = 0;
@@ -20146,7 +20147,9 @@ function createProtagonist(textures) {
         const runFrac = (local - HOLD_FRAC) / (1 - HOLD_FRAC);
         const frac = Zn.lerp(f0, f1, runFrac);
         routePointAtFraction(frac, targetPos);
-        routeTangentAt(frac, f1 >= f0 ? 1 : -1, moveDir);
+        const dirSign = lastTourFrac == null || Math.abs(frac - lastTourFrac) < 1e-6 ? f1 >= f0 ? 1 : -1 : Math.sign(frac - lastTourFrac);
+        routeTangentAt(frac, dirSign, moveDir);
+        lastTourFrac = frac;
         curFrac = frac;
         moving = true;
       }
