@@ -114,6 +114,17 @@ async function init() {
   scene.add(archway.group);
   scene.add(protagonist.group);
 
+  // Bake the heroine's walkable route against the real ground groups (foliage + archway excluded).
+  scene.updateMatrixWorld(true);
+  protagonist.setGroundTargets([
+    terrain.group,
+    dormitory.group,
+    library.group,
+    science.group,
+    lake.group,
+  ]);
+  protagonist.setObstacleTargets([archway.group, foliage.group]);
+
   let currentMood = 'amber';
   lighting.setMood(currentMood);
   archway.setMood(currentMood);
@@ -210,8 +221,8 @@ async function init() {
     },
     onAutoplayProgress(info) {
       ui?.updateAutoplay(info);
-      if (info?.stopId) {
-        protagonist.setAnchor(info.stopId);
+      if (info) {
+        protagonist.followTour(info.progress);
       }
     },
     onAutoplayInterrupt() {
@@ -219,6 +230,8 @@ async function init() {
       ui?.showToast('已切换至自由探索视角');
     },
   });
+
+  protagonist.setTourStops(cameraRig.getAutoplayStops());
 
   function applyTourIndex(nextIdx, { snap = false } = {}) {
     tourIndex = ((nextIdx % TOUR_STOPS.length) + TOUR_STOPS.length) % TOUR_STOPS.length;
@@ -585,7 +598,7 @@ async function init() {
       ui.closeDrawer();
       document.body.dataset.hideUi = 'false';
       const st = cameraRig.seekAutoplay(progress01);
-      protagonist.setAnchor(st.stopId, true);
+      protagonist.followTour(progress01);
       protagonist.update(0, performance.now() * 0.001, camera);
       renderWithReflection();
       ui.updatePins(camera, window.innerWidth, window.innerHeight, false);
@@ -600,6 +613,9 @@ async function init() {
     },
     getAutoplayState() {
       return cameraRig.getAutoplayState();
+    },
+    getCameraPosition() {
+      return camera.position.toArray();
     },
     probeAutoplayClearance(samples = 160) {
       const prevState = cameraRig.getAutoplayState();
