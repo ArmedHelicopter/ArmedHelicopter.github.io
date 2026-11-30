@@ -50,9 +50,9 @@ const ROUTE_STOP_ORDER = ['archway', 'sakura', 'library', 'lingbo'];
  * - Ground segments are resampled and SNAPPED to real ground (raycast down onto the ground groups,
  *   upward-facing hit closest to the hinted y).
  * - An entry with a 4th value ends a FLIGHT segment: she spreads her wings and glides from the
- *   previous point to this one on a steep-launch arc that peaks at flightPeakY. Used where no
- *   open-air walkway exists: the dormitory band (roof deck 4.74, pavilions 6.76, covered central
- *   passage and roofed 108 steps) and the sheer east terrace edge above the lake (no stair to the pier).
+ *   previous point to this one on a steep-launch arc that peaks at flightPeakY. Used only where no
+ *   walkway exists: the terrace balustrade and the sheer east terrace edge above the lake (no stair
+ *   to the pier). The dormitory is crossed on foot through its central arch passage and the 百步梯.
  *   Peaks clear the measured obstacles (feet height): dormitory pavilion roofs 6.76, library gate 5.6,
  *   terrace balustrade 5.39, terrace east corner ~5.4, lakeside pavilion roof ~2.0. The rotunda (dome finial ~9.55) is walked around, not flown over: a glide
  *   high enough to clear it leaves the tour camera's frame.
@@ -77,15 +77,25 @@ const ROUTE_WAYPOINTS = [
   [1.2, 3.0, 2.13],
   [1.6, 2.5, 2.13],
   [1.8, 2.15, 2.17],   // sakura stop
-  // --- step back from the dormitory and glide over it onto the library terrace ---
-  [1.6, 2.9, 2.17],        // take-off point, ~1.9 units in front of the dormitory roof deck
-  [1.25, -6.75, 4.62, 9.6], // FLIGHT over the dormitory pavilions and the library gate -> library stop
+  // --- on foot through the dormitory's central arch passage and up the 百步梯 onto the library terrace ---
+  [1.2, 1.9, 2.17],
+  [0.4, 1.45, 2.17],
+  [0.0, 1.0, 2.17],        // in front of the central arch (portal face z 0.72)
+  [0.0, 0.5, 2.23],        // first passage step
+  [0.0, -0.8, 2.48],
+  [0.0, -2.14, 2.73],      // last passage step at the north portal (arch crown 4.27)
+  [0.0, -2.45, 2.73],      // landing outside the portal
+  [0.0, -2.55, 2.80],      // foot of the upper flight
+  [0.0, -4.45, 3.91],      // under the bridge beam (soffit 5.48)
+  [0.0, -5.62, 4.595],     // top of the flight, flush with the library forecourt
+  [0.5, -6.2, 4.60],
+  [1.25, -6.75, 4.62],     // library stop
   // --- around the rotunda: terrace south edge -> courtyard -> lakeside promenade -> pier ---
   [3.0, -5.6, 4.59],
   [3.6, -5.0, 4.59],       // terrace south edge, in front of the balustrade (top 5.39)
   [5.0, -3.3, 2.10, 6.4],  // FLIGHT: short glide over the balustrade down into the open courtyard
   [6.5, -3.3, 2.10],
-  [7.8, -3.3, 2.12],       // east end of the courtyard
+  [7.45, -3.3, 2.12],      // east end of the courtyard, ~0.6 short of the terrace-edge railing (x 8.08)
   // FLIGHT onto the pier deck, over the terrace's east corner (~5.4) and the low roof (~2.0) of the
   // lakeside pavilion, which leaves no walkable gap along the promenade
   [9.8, -7.6, 0.63, 7.0],
@@ -663,11 +673,36 @@ export function createProtagonist(textures) {
     if (anim !== travelAnim()) { anim = travelAnim(); animStart = 0; }
   }
 
+  // The sprite plane sits BILLBOARD_Z_OFFSET toward the camera. Where the route rises toward the
+  // camera (looking down a stair at her, or a step just ahead of a landing) that shifted plane would
+  // sink her feet into the next tread, so lift it by the route's rise over the shifted distance.
+  const liftA = new THREE.Vector3();
+  const liftB = new THREE.Vector3();
+  function billboardLift(dx, dz) {
+    if (!route || routeFlyingAt(curFrac)) return 0;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-4) return 0;
+    const ux = dx / d;
+    const uz = dz / d;
+    const eps = 0.15 / route.total;
+    routePointAtFraction(curFrac - eps, liftA);
+    routePointAtFraction(curFrac + eps, liftB);
+    const tx = liftB.x - liftA.x;
+    const tz = liftB.z - liftA.z;
+    const th = Math.hypot(tx, tz);
+    if (th < 1e-4) return 0;
+    const along = ((ux * tx + uz * tz) / th) * BILLBOARD_Z_OFFSET;   // signed distance along the route
+    routePointAtFraction(curFrac, liftA);
+    routePointAtFraction(curFrac + along / route.total, liftB);
+    return THREE.MathUtils.clamp(liftB.y - liftA.y + 0.01, 0, 0.35);
+  }
+
   function update(dt, elapsed, camera) {
     if (camera) {
       const dx = camera.position.x - group.position.x;
       const dz = camera.position.z - group.position.z;
       rigBillboard.rotation.y = Math.atan2(dx, dz);
+      sprite.position.y = billboardLift(dx, dz);
     }
 
     if (poseOverride) {

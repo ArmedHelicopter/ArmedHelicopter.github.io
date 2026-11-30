@@ -393,6 +393,18 @@ export function createCampusPalette(textures) {
     metalness: 0.10,
     envMapIntensity: 1.15,
   });
+  // Matte variant for small flat pent eaves on facades: the glossy roof tile turned their flat tops
+  // into a blown-out highlight that the bloom spilled onto the wall. Colour/glow follow the mood.
+  // Lambert (no specular): even a rough Standard material picked up a warm grazing-angle Fresnel sheen
+  // that turned the shaded north eave tops brown-striped, so one eave read as two materials
+  const glazedEaveMat = new THREE.MeshLambertMaterial({
+    map: tileMaps.map,
+    bumpMap: tileMaps.bumpMap,
+    bumpScale: 0.02,
+    color: glazedTileMat.color.clone(),
+    emissive: glazedTileMat.emissive.clone(),
+    emissiveIntensity: glazedTileMat.emissiveIntensity,
+  });
 
   const glazedRidgeMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#1d5e66'),
@@ -402,6 +414,21 @@ export function createCampusPalette(textures) {
     metalness: 0.10,
     envMapIntensity: 1.1,
   });
+  // Matte ridge glaze for the pent-eave end caps (the glossy roof ridge material flashed a white sun
+  // highlight on the small caps); colour and glow follow glazedRidgeMat through the moods
+  const glazedEaveCapMat = new THREE.MeshLambertMaterial({
+    color: glazedRidgeMat.color.clone(),
+    emissive: glazedRidgeMat.emissive.clone(),
+    emissiveIntensity: glazedRidgeMat.emissiveIntensity,
+  });
+  const syncEaveMat = () => {
+    glazedEaveMat.color.copy(glazedTileMat.color);
+    glazedEaveMat.emissive.copy(glazedTileMat.emissive);
+    glazedEaveMat.emissiveIntensity = glazedTileMat.emissiveIntensity;
+    glazedEaveCapMat.color.copy(glazedRidgeMat.color);
+    glazedEaveCapMat.emissive.copy(glazedRidgeMat.emissive);
+    glazedEaveCapMat.emissiveIntensity = glazedRidgeMat.emissiveIntensity;
+  };
 
   const dormWallMat = new THREE.MeshStandardMaterial({
     map: dormFacade.map,
@@ -539,6 +566,7 @@ export function createCampusPalette(textures) {
       glazedRidgeMat.color.set('#347874');
       glazedRidgeMat.emissive.set('#0c3836');
       glazedRidgeMat.emissiveIntensity = 0.28;
+      syncEaveMat();
       // Warm dusty-rose neutral tint cancels blue night sky excess -> moonlit silvery-lavender sakura
       sakuraOuterMat.color.set('#c49eb2');
       sakuraInnerMat.color.set('#96788e');
@@ -584,6 +612,7 @@ export function createCampusPalette(textures) {
       glazedRidgeMat.color.set('#1d5e66');
       glazedRidgeMat.emissive.set('#072c33');
       glazedRidgeMat.emissiveIntensity = 0.04;
+      syncEaveMat();
       sakuraOuterMat.color.set('#fff5f9');
       sakuraInnerMat.color.set('#ffe0eb');
       sakuraRimMat.color.set('#fff7fa');
@@ -636,6 +665,8 @@ export function createCampusPalette(textures) {
     darkTimberMat,
     crimsonColumnMat,
     glazedTileMat,
+    glazedEaveMat,
+    glazedEaveCapMat,
     glazedRidgeMat,
     dormWallMat,
     libWallMat,

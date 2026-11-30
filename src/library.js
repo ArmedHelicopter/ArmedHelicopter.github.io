@@ -121,17 +121,22 @@ export function createLibraryComponent(textures, palette) {
     xform(colShaft, [libX + px, libY + 0.58 + 1.14, libZ + 3.46]);
     warmStoneGeos.push(colShaft);
   }
-  const porticoFrieze = new THREE.BoxGeometry(2.74, 0.34, 1.24);
-  xform(porticoFrieze, [libX, libY + 0.58 + 2.30, libZ + 3.05]);
+  // Frieze 0.12 taller (top at 3.17) to carry the raised portico roof below without a gap
+  const porticoFrieze = new THREE.BoxGeometry(2.74, 0.46, 1.24);
+  xform(porticoFrieze, [libX, libY + 0.58 + 2.36, libZ + 3.05]);
   warmStoneGeos.push(porticoFrieze);
 
   const porticoRoof = roofGroup(
     {
-      halfW: 1.54,
+      // Ends stop at x = ±1.40 (just past the 2.74-wide frieze) and the roof sits 0.12 higher, so its
+      // end skirts pass clear ABOVE the corner pavilions' inner eaves (x = ±1.16). The old ±1.54 roof
+      // at the pavilions' eave height crossed their hip ridges and let their red fascia poke up
+      // through its tiles. Gables stay at ±1.16 (halfW - inset).
+      halfW: 1.40,
       halfD: 0.92,
-      H: 0.60,
+      H: 0.52,
       mode: 'xieshan',
-      inset: 0.38,
+      inset: 0.24,
       lift: 0.16,
       segU: 14,
       segV: 8,
@@ -140,31 +145,35 @@ export function createLibraryComponent(textures, palette) {
     },
     palette.roofMats
   );
-  porticoRoof.position.set(0, 0.58 + 2.46, libZ === 0 ? 3.1 : 3.08);
+  porticoRoof.position.set(0, 0.58 + 2.58, libZ === 0 ? 3.1 : 3.08);
   libGroup.add(porticoRoof);
 
   // Twin Projecting Forward Corner Reading Pavilions (forward-facing 歇山 ridges facing South, 193a6b98.jpg)
   for (const sx of [-1, 1]) {
     const cornerHall = new THREE.Mesh(
-      fitBoxFacadeUVs(new THREE.BoxGeometry(1.75, 2.38, 1.85), 1.75, 2.38, 1.85, 3.6),
+      fitBoxFacadeUVs(new THREE.BoxGeometry(1.75, 2.38, 2.05), 1.75, 2.38, 2.05, 3.6),
       palette.libWallMat
     );
-    cornerHall.position.set(sx * 2.22, 0.58 + 1.19, 3.02);
+    // 2.05 deep, centred at z 2.92 (south face unchanged at 3.945): the pavilion stands 0.3 proud of
+    // the main hall's side face, and its old 1.85-deep body ended at z 2.095 while its roof's rear
+    // corner reached z 1.86, leaving that roof corner and its hip ridge hanging in air beside the
+    // hall's corner pilaster. Now the rear roof corner sits over the pavilion's own wall.
+    cornerHall.position.set(sx * 2.22, 0.58 + 1.19, 2.92);
     cornerHall.castShadow = true;
     cornerHall.receiveShadow = true;
     libGroup.add(cornerHall);
 
     for (const cx of [-0.82, 0.82]) {
-      for (const cz of [-0.86, 0.86]) {
+      for (const cz of [-0.96, 0.96]) {
         const pil = new THREE.BoxGeometry(0.20, 2.40, 0.20);
-        xform(pil, [libX + sx * 2.22 + cx, libY + 0.58 + 1.20, libZ + 3.02 + cz]);
+        xform(pil, [libX + sx * 2.22 + cx, libY + 0.58 + 1.20, libZ + 2.92 + cz]);
         warmStoneGeos.push(pil);
       }
     }
 
     const cornerRoof = roofGroup(
       {
-        halfW: 1.16,
+        halfW: 1.26,
         halfD: 1.06,
         H: 0.72,
         mode: 'xieshan',
@@ -178,7 +187,7 @@ export function createLibraryComponent(textures, palette) {
       palette.roofMats
     );
     cornerRoof.rotation.y = Math.PI / 2; // North-South ridge facing hero South elevation!
-    cornerRoof.position.set(sx * 2.22, 0.58 + 2.38, 3.02);
+    cornerRoof.position.set(sx * 2.22, 0.58 + 2.38, 2.92);
     libGroup.add(cornerRoof);
   }
 
@@ -193,11 +202,18 @@ export function createLibraryComponent(textures, palette) {
     wing.receiveShadow = true;
     libGroup.add(wing);
 
+    // roofGroup's halfW runs along local x, which the PI/2 turn below makes world z (the wing's long
+    // 2.90 side) and halfD becomes world x (the 1.65 side). The old 1.12 / 1.68 had them swapped, so the
+    // eaves stopped 0.33 short of both wing ends and the body stuck out from under the roof. Now the
+    // eaves cover the whole wing with ~0.23 overhang all round (outer eave at x = ±4.50), matching the
+    // corner pavilions. The N-S reach stops at z -2.03..+1.33 so the eaves end INSIDE the main hall's
+    // depth (its faces are at z -2.0 / +2.3 local): a longer roof ran past the hall's corner pilaster
+    // and hung in the air in front of its north facade. The inner side dies into the hall wall.
     const wingRoof = roofGroup(
       {
-        halfW: 1.12,
-        halfD: 1.68,
-        H: 0.78,
+        halfW: 1.62,
+        halfD: 1.05,
+        H: 0.74,
         mode: 'xieshan',
         inset: 0.56,
         lift: 0.20,
@@ -209,29 +225,33 @@ export function createLibraryComponent(textures, palette) {
       palette.roofMats
     );
     wingRoof.rotation.y = Math.PI / 2;
-    wingRoof.position.set(sx * 3.45, 0.58 + 2.42, -0.35);
+    // centred at z -0.32 with halfW 1.62: eaves at -1.94 / +1.30 (wing walls at -1.80 / +1.10), so the
+    // rear inner corner ridge tip (with its upswept flare) stays inside the hall's rear pilaster
+    wingRoof.position.set(sx * 3.45, 0.58 + 2.42, -0.32);
     libGroup.add(wingRoof);
   }
 
+  // (at x 2.30, not 2.55: the 0.68-wide pedestal used to reach x 2.89, past the hall's east wall at
+  // 2.80, so its underside hung below the skirt eave above the east wing)
   // Signature Carved Octagonal Stone Chimney Turret with flashing plinth & glazed cap on rear NE roof shoulder
   const chimneyPedestal = new THREE.BoxGeometry(0.68, 0.48, 0.68);
-  xform(chimneyPedestal, [libX + 2.55, libY + 0.58 + 3.24, libZ - 1.55]);
+  xform(chimneyPedestal, [libX + 2.30, libY + 0.58 + 3.24, libZ - 1.55]);
   graniteGeos.push(chimneyPedestal);
   const chimneyBase = new THREE.CylinderGeometry(0.24, 0.28, 1.65, 8);
-  xform(chimneyBase, [libX + 2.55, libY + 0.58 + 3.72, libZ - 1.55]);
+  xform(chimneyBase, [libX + 2.30, libY + 0.58 + 3.72, libZ - 1.55]);
   warmStoneGeos.push(chimneyBase);
   const chimneyCollar = new THREE.BoxGeometry(0.62, 0.10, 0.62);
-  xform(chimneyCollar, [libX + 2.55, libY + 0.58 + 4.42, libZ - 1.55]);
+  xform(chimneyCollar, [libX + 2.30, libY + 0.58 + 4.42, libZ - 1.55]);
   graniteGeos.push(chimneyCollar);
   const chimneyCap = new THREE.CylinderGeometry(0.32, 0.24, 0.20, 8);
-  xform(chimneyCap, [libX + 2.55, libY + 0.58 + 4.56, libZ - 1.55]);
+  xform(chimneyCap, [libX + 2.30, libY + 0.58 + 4.56, libZ - 1.55]);
   graniteGeos.push(chimneyCap);
   const chimneyFinial = new THREE.Mesh(
     new THREE.ConeGeometry(0.32, 0.24, 4),
     palette.glazedRidgeMat
   );
   chimneyFinial.rotation.y = Math.PI / 4;
-  chimneyFinial.position.set(2.55, 0.58 + 4.78, -1.55);
+  chimneyFinial.position.set(2.30, 0.58 + 4.78, -1.55);
   chimneyFinial.castShadow = true;
   libGroup.add(chimneyFinial);
 

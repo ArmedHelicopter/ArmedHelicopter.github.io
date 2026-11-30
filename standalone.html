@@ -13558,6 +13558,14 @@ function createCampusPalette(textures) {
     metalness: 0.1,
     envMapIntensity: 1.15
   });
+  const glazedEaveMat = new _d({
+    map: tileMaps.map,
+    bumpMap: tileMaps.bumpMap,
+    bumpScale: 0.02,
+    color: glazedTileMat.color.clone(),
+    emissive: glazedTileMat.emissive.clone(),
+    emissiveIntensity: glazedTileMat.emissiveIntensity
+  });
   const glazedRidgeMat = new pd({
     color: new Kr("#1d5e66"),
     emissive: new Kr("#072c33"),
@@ -13566,6 +13574,19 @@ function createCampusPalette(textures) {
     metalness: 0.1,
     envMapIntensity: 1.1
   });
+  const glazedEaveCapMat = new _d({
+    color: glazedRidgeMat.color.clone(),
+    emissive: glazedRidgeMat.emissive.clone(),
+    emissiveIntensity: glazedRidgeMat.emissiveIntensity
+  });
+  const syncEaveMat = () => {
+    glazedEaveMat.color.copy(glazedTileMat.color);
+    glazedEaveMat.emissive.copy(glazedTileMat.emissive);
+    glazedEaveMat.emissiveIntensity = glazedTileMat.emissiveIntensity;
+    glazedEaveCapMat.color.copy(glazedRidgeMat.color);
+    glazedEaveCapMat.emissive.copy(glazedRidgeMat.emissive);
+    glazedEaveCapMat.emissiveIntensity = glazedRidgeMat.emissiveIntensity;
+  };
   const dormWallMat = new pd({
     map: dormFacade.map,
     emissive: new Kr("#ffbe78"),
@@ -13686,6 +13707,7 @@ function createCampusPalette(textures) {
       glazedRidgeMat.color.set("#347874");
       glazedRidgeMat.emissive.set("#0c3836");
       glazedRidgeMat.emissiveIntensity = 0.28;
+      syncEaveMat();
       sakuraOuterMat.color.set("#c49eb2");
       sakuraInnerMat.color.set("#96788e");
       sakuraRimMat.color.set("#cbb0c2");
@@ -13729,6 +13751,7 @@ function createCampusPalette(textures) {
       glazedRidgeMat.color.set("#1d5e66");
       glazedRidgeMat.emissive.set("#072c33");
       glazedRidgeMat.emissiveIntensity = 0.04;
+      syncEaveMat();
       sakuraOuterMat.color.set("#fff5f9");
       sakuraInnerMat.color.set("#ffe0eb");
       sakuraRimMat.color.set("#fff7fa");
@@ -13780,6 +13803,8 @@ function createCampusPalette(textures) {
     darkTimberMat,
     crimsonColumnMat,
     glazedTileMat,
+    glazedEaveMat,
+    glazedEaveCapMat,
     glazedRidgeMat,
     dormWallMat,
     libWallMat,
@@ -14938,9 +14963,13 @@ function createTerrainComponent(textures, palette) {
   xform(tier1Body, [-3.6, 1.01, -3.2]);
   applyWorldPlanarUVs(tier1Body, 0.28, 0.34);
   ashlarGeos.push(tier1Body);
-  const tier1EastCoping = new ks(0.46, 0.16, 15.36);
-  xform(tier1EastCoping, [8.14, 2.06, -3.2]);
+  const tier1EastCoping = new ks(0.46, 0.16, 8.83);
+  xform(tier1EastCoping, [8.14, 2.06, 0.065]);
+  applyWorldPlanarUVs(tier1EastCoping, 0.45, 0.45);
   graniteGeos.push(tier1EastCoping);
+  const tier1CornerPier = new ks(0.69, 2.15, 0.3);
+  xform(tier1CornerPier, [8.295, 1.075, -4.27]);
+  graniteGeos.push(tier1CornerPier);
   for (const tz of [-3.6, -1.2, 1.2, 3.6]) {
     const pil = new ks(0.28, 2.08, 0.42);
     xform(pil, [8.22, 1.04, tz]);
@@ -14955,19 +14984,23 @@ function createTerrainComponent(textures, palette) {
   const tier1BalustradeR = new ks(6.7, 0.26, 0.22);
   xform(tier1BalustradeR, [4.85, 2.26, 4.32]);
   graniteGeos.push(tier1BalustradeR);
-  const tier1EastCurb = new ks(0.18, 0.12, 5.92);
-  xform(tier1EastCurb, [8.08, 2.2, 1.36]);
+  const tier1EastCurb = new ks(0.18, 0.12, 8.65);
+  xform(tier1EastCurb, [8.08, 2.2, 0.025]);
+  applyWorldPlanarUVs(tier1EastCurb, 0.45, 0.45);
   graniteGeos.push(tier1EastCurb);
-  const tier1EastRail = new ks(0.22, 0.1, 5.98);
-  xform(tier1EastRail, [8.08, 2.74, 1.36]);
+  const tier1EastRail = new ks(0.22, 0.1, 8.65);
+  xform(tier1EastRail, [8.08, 2.74, 0.025]);
+  applyWorldPlanarUVs(tier1EastRail, 0.45, 0.45);
   graniteGeos.push(tier1EastRail);
-  const tier1PostZs = [-1.5, 0.45, 2.4, 4.28];
+  const tier1PostZs = [-4.24, -2.87, -1.5, 0.45, 2.4, 4.28];
   tier1PostZs.forEach((pz, idx) => {
     const post = new ks(0.22, 0.62, 0.22);
     xform(post, [8.08, 2.48, pz]);
+    applyWorldPlanarUVs(post, 0.45, 0.45);
     graniteGeos.push(post);
     const cap = new ks(0.28, 0.08, 0.28);
     xform(cap, [8.08, 2.82, pz]);
+    applyWorldPlanarUVs(cap, 0.45, 0.45);
     graniteGeos.push(cap);
     if (idx < tier1PostZs.length - 1) {
       const zNext = tier1PostZs[idx + 1];
@@ -14975,6 +15008,7 @@ function createTerrainComponent(textures, palette) {
         const bz = Zn.lerp(pz, zNext, b / 4);
         const bal = new ks(0.08, 0.46, 0.08);
         xform(bal, [8.08, 2.46, bz]);
+        applyWorldPlanarUVs(bal, 0.45, 0.45);
         graniteGeos.push(bal);
       }
     }
@@ -15000,8 +15034,8 @@ function createTerrainComponent(textures, palette) {
   const tier2EastCoping = new ks(0.56, 0.22, 15.28);
   xform(tier2EastCoping, [8.96, 4.42, -11.9]);
   graniteGeos.push(tier2EastCoping);
-  const tier2EastLedge = new ks(0.32, 0.24, 15.16);
-  xform(tier2EastLedge, [9.06, 2.24, -11.9]);
+  const tier2EastLedge = new ks(0.32, 0.24, 14.88);
+  xform(tier2EastLedge, [9.06, 2.24, -12.04]);
   graniteGeos.push(tier2EastLedge);
   const tier2EastBasePlinth = new ks(0.42, 0.56, 15.24);
   xform(tier2EastBasePlinth, [9.06, 0.28, -11.9]);
@@ -15221,6 +15255,7 @@ function createTerrainComponent(textures, palette) {
     xform(pitSoil, [tx, 4.63, tz]);
     soilGeos.push(pitSoil);
   }
+  for (const g2 of graniteGeos) applyWorldPlanarUVs(g2, 0.45, 0.45);
   const graniteBatch = new Bs(mergeSafe(graniteGeos), palette.graniteMat);
   graniteBatch.castShadow = true;
   graniteBatch.receiveShadow = true;
@@ -15295,6 +15330,7 @@ function buildArchTunnelLiner(archR, archH, depth, thickness = 0.075) {
 function createDormitoryComponent(textures, palette) {
   const group = new jl();
   group.name = "component-old-dormitory";
+  const pavingGeo = (w2, h, d2) => applyWorldPlanarUVs(new ks(w2, h, d2), 0.045, 0.038);
   const graniteGeos = [];
   const noShadowTrimGeos = [];
   const warmStoneGeos = [];
@@ -15305,11 +15341,21 @@ function createDormitoryComponent(textures, palette) {
   dormGroup.position.set(0, 2.15, -0.8);
   group.add(dormGroup);
   const wingSpecs = [
-    { wx: -6.88, wLen: 2.68 },
+    // outer wings run from x 5.54 to x 7.14 (exactly 4 window columns, none cut); the end piers
+    // butt against them, so the building stands back from the terrace edge (wall face x 8.20)
+    // with a planted shrub strip in front of each end (see foliage.js)
+    { wx: -6.34, wLen: 1.6 },
     { wx: -2.3, wLen: 2.72 },
     { wx: 2.3, wLen: 2.72 },
-    { wx: 6.88, wLen: 2.68 }
+    { wx: 6.34, wLen: 1.6 }
   ];
+  const facadeColumns = (len) => 8 * Math.max(0.25, Math.round(len / 3.5 * 4) / 4);
+  const eaveTopY = (zLocal, side) => {
+    const th2 = side > 0 ? 0.36 : -0.36;
+    const zc2 = side > 0 ? 1.32 : -1.3;
+    const dz = (zLocal - zc2 - 0.045 * Math.sin(th2)) / Math.cos(th2);
+    return 1.78 + 0.045 * Math.cos(th2) - dz * Math.sin(th2);
+  };
   wingSpecs.forEach(({ wx, wLen }) => {
     const frontBarGeo = fitBoxFacadeUVs(new ks(wLen, 2.46, 0.88), wLen, 2.46, 0.88, 3.5);
     const frontBar = new Bs(frontBarGeo, palette.dormWallMat);
@@ -15324,8 +15370,8 @@ function createDormitoryComponent(textures, palette) {
     rearBar.receiveShadow = true;
     dormGroup.add(rearBar);
     for (const sx of [-1, 1]) {
-      const endWall = new ks(0.44, 2.46, 2.48);
-      xform(endWall, [wx + sx * (wLen * 0.5 - 0.22), 2.15 + 1.23, -0.8]);
+      const endWall = new ks(0.44, 2.46, 2.4);
+      xform(endWall, [wx + sx * (wLen * 0.5 - 0.23), 2.15 + 1.23, -0.8]);
       applyWorldPlanarUVs(endWall, 0.45, 0.45);
       warmStoneGeos.push(endWall);
     }
@@ -15337,35 +15383,77 @@ function createDormitoryComponent(textures, palette) {
       const band = new ks(wLen, 0.09, 2.6);
       xform(band, [wx, 2.15 + bandY, -0.8]);
       applyWorldPlanarUVs(band, 0.45, 0.45);
-      noShadowTrimGeos.push(band);
+      noShadowWarmGeos.push(band);
     }
-    for (const pxOff of [-wLen * 0.44, 0, wLen * 0.44]) {
+    const colW = wLen / facadeColumns(wLen);
+    for (const pxOff of [-wLen * 0.5 + colW, 0, wLen * 0.5 - colW]) {
       for (const sz of [-1, 1]) {
-        const dPil = new ks(0.18, 2.46, 0.22);
-        xform(dPil, [wx + pxOff, 2.15 + 1.23, -0.8 + sz * 1.26]);
-        applyWorldPlanarUVs(dPil, 0.45, 0.45);
-        noShadowWarmGeos.push(dPil);
+        if (pxOff !== 0) {
+          const dPil = new ks(0.1, 2.46, 0.1);
+          xform(dPil, [wx + pxOff, 2.15 + 1.23, -0.8 + sz * 1.26]);
+          applyWorldPlanarUVs(dPil, 0.45, 0.45);
+          noShadowWarmGeos.push(dPil);
+        } else {
+          const lower = new ks(0.1, 1.8, 0.1);
+          xform(lower, [wx, 2.15 + 0.9, -0.8 + sz * 1.26]);
+          applyWorldPlanarUVs(lower, 0.45, 0.45);
+          noShadowWarmGeos.push(lower);
+          const upper = new ks(0.1, 2.46 - 1.8, 0.1);
+          xform(upper, [wx, 2.15 + (1.8 + 2.46) * 0.5, -0.8 + sz * 1.26]);
+          const up2 = upper.attributes.position;
+          for (let i = 0; i < up2.count; i++) {
+            if (up2.getY(i) < 2.15 + 1.81) up2.setY(i, 2.15 + eaveTopY(up2.getZ(i) + 0.8, sz) + 1e-3);
+          }
+          up2.needsUpdate = true;
+          applyWorldPlanarUVs(upper, 0.45, 0.45);
+          noShadowWarmGeos.push(upper);
+        }
       }
     }
     const eaveCornice = new ks(wLen, 0.12, 2.76);
     xform(eaveCornice, [wx, 2.15 + 2.53, -0.8]);
     applyWorldPlanarUVs(eaveCornice, 0.45, 0.45);
     noShadowTrimGeos.push(eaveCornice);
-    const wingGlazeEave = new Bs(
-      new ks(wLen, 0.09, 0.42),
-      palette.glazedTileMat
-    );
-    wingGlazeEave.position.set(wx, 1.98, 1.32);
+    const eaveLen = wLen - 2 * colW - 0.04;
+    const eaveMat = palette.glazedEaveMat || palette.glazedTileMat;
+    const capMat = palette.glazedEaveCapMat || eaveMat;
+    const addEaveEndCaps = (eave, depth) => {
+      for (const ex of [-1, 1]) {
+        const cap = new Bs(new ks(0.08, 0.11, depth + 0.04), capMat);
+        cap.position.x = ex * (eaveLen * 0.5 + 0.03);
+        eave.add(cap);
+      }
+    };
+    for (const ex of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const corbel = new ks(0.1, 0.12, 0.14);
+        xform(corbel, [wx + ex * (wLen * 0.5 - colW), 2.15 + 1.675, -0.8 + sz * 1.38]);
+        applyWorldPlanarUVs(corbel, 0.45, 0.45);
+        noShadowWarmGeos.push(corbel);
+      }
+    }
+    const wingGlazeEave = new Bs(new ks(eaveLen, 0.09, 0.42), eaveMat);
+    wingGlazeEave.position.set(wx, 1.78, 1.32);
     wingGlazeEave.rotation.x = 0.36;
     wingGlazeEave.castShadow = true;
+    addEaveEndCaps(wingGlazeEave, 0.42);
     dormGroup.add(wingGlazeEave);
-    const rearGlazeEave = new Bs(
-      new ks(wLen, 0.09, 0.38),
-      palette.glazedTileMat
-    );
-    rearGlazeEave.position.set(wx, 1.98, -1.3);
+    const rearGlazeEave = new Bs(new ks(eaveLen, 0.09, 0.38), eaveMat);
+    rearGlazeEave.position.set(wx, 1.78, -1.3);
     rearGlazeEave.rotation.x = -0.36;
+    addEaveEndCaps(rearGlazeEave, 0.38);
     dormGroup.add(rearGlazeEave);
+    for (const side of [1, -1]) {
+      const sz0 = side * 1.335;
+      const saddle = new Bs(new ks(0.16, 0.035, 0.07), capMat);
+      saddle.position.set(wx, eaveTopY(sz0, side) + 0.016, sz0);
+      saddle.rotation.x = side * 0.36;
+      dormGroup.add(saddle);
+    }
+    const roofDeck = new Bs(pavingGeo(wLen, 0.012, 2.38), palette.plazaMat);
+    roofDeck.position.set(wx, 2.15 + 2.59 + 6e-3, -0.8);
+    roofDeck.receiveShadow = true;
+    group.add(roofDeck);
     for (const sz of [-1, 1]) {
       const rail = new ks(wLen, 0.28, 0.12);
       xform(rail, [wx, 2.15 + 2.74, -0.8 + sz * 1.25]);
@@ -15374,18 +15462,44 @@ function createDormitoryComponent(textures, palette) {
     }
   });
   for (const sx of [-1, 1]) {
-    const flankWall = new Bs(
-      fitBoxFacadeUVs(new ks(0.46, 2.46, 2.56), 0.46, 2.46, 2.56, 3.2),
-      palette.dormWallMat
-    );
-    flankWall.position.set(sx * 8.44, 2.15 + 1.23, -0.8);
+    const flankGeo = fitBoxFacadeUVs(new ks(0.36, 2.46, 2.56), 0.36, 2.46, 2.56, 3.2);
+    const fNor = flankGeo.attributes.normal;
+    const fUv = flankGeo.attributes.uv;
+    for (let i = 0; i < fUv.count; i++) {
+      if (Math.abs(fNor.getZ(i)) > 0.5) fUv.setX(i, 0.02);
+    }
+    fUv.needsUpdate = true;
+    const flankWall = new Bs(flankGeo, palette.dormWallMat);
+    flankWall.position.set(sx * 7.32, 2.15 + 1.23, -0.8);
     flankWall.castShadow = true;
     flankWall.receiveShadow = true;
     group.add(flankWall);
-    const flankCoping = new ks(0.54, 0.14, 2.74);
-    xform(flankCoping, [sx * 8.44, 2.15 + 2.54, -0.8]);
+    const flankCoping = new ks(0.44, 0.14, 2.74);
+    xform(flankCoping, [sx * 7.3, 2.15 + 2.54, -0.8]);
     applyWorldPlanarUVs(flankCoping, 0.45, 0.45);
     graniteGeos.push(flankCoping);
+    for (const sz of [-1, 1]) {
+      const facing = new ks(0.36, 2.46, 0.05);
+      xform(facing, [sx * 7.32, 2.15 + 1.23, -0.8 + sz * (1.28 + 0.025)]);
+      applyWorldPlanarUVs(facing, 0.45, 0.45);
+      warmStoneGeos.push(facing);
+    }
+    for (const bandY of [0.88, 1.72]) {
+      const band = new ks(0.4, 0.09, 2.68);
+      xform(band, [sx * 7.32, 2.15 + bandY, -0.8]);
+      applyWorldPlanarUVs(band, 0.45, 0.45);
+      noShadowWarmGeos.push(band);
+    }
+    for (const sz of [-1, 1]) {
+      const railExt = new ks(0.36, 0.28, 0.12);
+      xform(railExt, [sx * 7.32, 2.15 + 2.74, -0.8 + sz * 1.25]);
+      applyWorldPlanarUVs(railExt, 0.45, 0.45);
+      graniteGeos.push(railExt);
+    }
+    const railEnd = new ks(0.12, 0.28, 2.62);
+    xform(railEnd, [sx * 7.44, 2.15 + 2.74, -0.8]);
+    applyWorldPlanarUVs(railEnd, 0.45, 0.45);
+    graniteGeos.push(railEnd);
   }
   const gateOffsets = [-4.6, 0, 4.6];
   gateOffsets.forEach((gx) => {
@@ -15402,6 +15516,11 @@ function createDormitoryComponent(textures, palette) {
       const archRing = new sd(archR + 0.03, 0.055, 6, 18, Math.PI);
       xform(archRing, [worldX, worldY + archH - archR, faceZ]);
       graniteGeos.push(archRing);
+      for (const ix of [-1, 1]) {
+        const impost = new ks(0.17, 0.08, 0.14);
+        xform(impost, [worldX + ix * (archR + 0.03), worldY + archH - archR - 0.04, faceZ]);
+        graniteGeos.push(impost);
+      }
       const keystone = new ks(0.16, 0.22, 0.1);
       xform(keystone, [worldX, worldY + archH + 0.04, faceZ]);
       graniteGeos.push(keystone);
@@ -15468,10 +15587,12 @@ function createDormitoryComponent(textures, palette) {
       const tunnelStepN = 10;
       for (let s = 0; s < tunnelStepN; s++) {
         const ft2 = s / (tunnelStepN - 1);
-        const stepY = worldY + 0.04 + ft2 * 1.02;
+        const stepY = worldY + 0.04 + ft2 * 0.5;
         const stepZ = worldZ + 1.34 - ft2 * 2.68;
-        const step = new ks(1.1, 0.08, 0.3);
-        xform(step, [worldX, stepY, stepZ]);
+        const stepTop = stepY + 0.04;
+        const stepBot = worldY - 0.02;
+        const step = new ks(1.1, stepTop - stepBot, 0.3);
+        xform(step, [worldX, (stepTop + stepBot) * 0.5, stepZ]);
         graniteGeos.push(step);
       }
     } else {
@@ -15565,20 +15686,48 @@ function createDormitoryComponent(textures, palette) {
   const upperStepCount = 26;
   for (let i = 0; i < upperStepCount; i++) {
     const t2 = i / (upperStepCount - 1);
-    const sy = 3.16 + t2 * 1.4;
-    const sz = -2.2 - t2 * 3.88;
+    const sy = 2.7625 + t2 * 1.795;
+    const sz = -2.55 - t2 * 3.07;
     const step = new ks(2.02, 0.075, 0.2);
     xform(step, [0, sy, sz]);
     graniteGeos.push(step);
     const riser = new ks(2, 0.075, 0.06);
-    xform(riser, [0, sy - 0.045, sz + 0.07]);
+    xform(riser, [0, sy - 0.045, sz + 0.076]);
     darkRiserGeos.push(riser);
   }
-  const upperStairBed = new ks(2.14, 1.48, 3.8);
-  xform(upperStairBed, [0, 3.1, -4.15]);
-  warmStoneGeos.push(upperStairBed);
+  {
+    const cheekShape = new Su();
+    cheekShape.moveTo(2.25, 2.06);
+    cheekShape.lineTo(2.25, 2.79);
+    cheekShape.lineTo(2.55, 2.86);
+    cheekShape.lineTo(5.62, 4.655);
+    cheekShape.lineTo(5.62, 2.06);
+    cheekShape.closePath();
+    for (const cx of [-1.045, 1.045]) {
+      const cheek = new Ku(cheekShape, { depth: 0.07, bevelEnabled: false });
+      cheek.rotateY(Math.PI / 2);
+      cheek.translate(cx - 0.035, 0, 0);
+      applyWorldPlanarUVs(cheek, 0.45, 0.45);
+      warmStoneGeos.push(cheek);
+    }
+  }
+  for (let i = 0; i < upperStepCount; i++) {
+    const t2 = i / (upperStepCount - 1);
+    const top = 2.7625 + t2 * 1.795 - 0.035;
+    const bed = new ks(2.14, top - 2.06, 0.14);
+    xform(bed, [0, (top + 2.06) * 0.5, -2.55 - t2 * 3.07]);
+    warmStoneGeos.push(bed);
+  }
+  const stairLanding = new ks(2.14, 2.73 - 2.06, 0.3);
+  xform(stairLanding, [0, (2.73 + 2.06) * 0.5, -2.4]);
+  graniteGeos.push(stairLanding);
   const stairBridgeBeam = new Bs(new ks(2.56, 0.24, 0.72), palette.warmStoneMat);
-  stairBridgeBeam.position.set(0, 5.26, -4.45);
+  stairBridgeBeam.position.set(0, 5.6, -4.45);
+  for (const px2 of [-1.22, 1.22]) {
+    const pier = new ks(0.26, 5.48 - 4.53, 0.3);
+    xform(pier, [px2, (5.48 + 4.53) * 0.5, -4.45]);
+    warmStoneGeos.push(pier);
+  }
   stairBridgeBeam.castShadow = true;
   group.add(stairBridgeBeam);
   const stairBridgeRoof = roofGroup(
@@ -15596,7 +15745,7 @@ function createDormitoryComponent(textures, palette) {
     },
     palette.roofMats
   );
-  stairBridgeRoof.position.set(0, 5.38, -4.45);
+  stairBridgeRoof.position.set(0, 5.72, -4.45);
   group.add(stairBridgeRoof);
   const risersMesh = new Bs(mergeSafe(darkRiserGeos), palette.darkTimberMat);
   risersMesh.receiveShadow = true;
@@ -15627,14 +15776,14 @@ function createDormitoryComponent(textures, palette) {
     xform(footCap, [sx, 0.42, 8.2]);
     graniteGeos.push(footCap);
   }
-  const terraceWalk = new Bs(new ks(2.58, 0.07, 3.65), palette.plazaMat);
+  const terraceWalk = new Bs(pavingGeo(2.58, 0.07, 3.65), palette.plazaMat);
   terraceWalk.position.set(0, 2.13, 2.52);
   terraceWalk.receiveShadow = true;
   group.add(terraceWalk);
   const terracePierBase = new ks(2.38, 0.48, 3.55);
   xform(terracePierBase, [0, 1.88, 2.52]);
   warmStoneGeos.push(terracePierBase);
-  const frontApron = new Bs(new ks(11.4, 0.06, 0.94), palette.plazaMat);
+  const frontApron = new Bs(pavingGeo(11.4, 0.06, 0.94), palette.plazaMat);
   frontApron.position.set(0, 2.065, 0.86);
   frontApron.receiveShadow = true;
   group.add(frontApron);
@@ -15644,7 +15793,7 @@ function createDormitoryComponent(textures, palette) {
   const apronCurbS = new ks(11.4, 0.09, 0.12);
   xform(apronCurbS, [0, 2.075, 1.32]);
   graniteGeos.push(apronCurbS);
-  const crossPromenade = new Bs(new ks(11.4, 0.06, 1.38), palette.plazaMat);
+  const crossPromenade = new Bs(pavingGeo(11.4, 0.06, 1.38), palette.plazaMat);
   crossPromenade.position.set(0, 2.065, 2.55);
   crossPromenade.receiveShadow = true;
   group.add(crossPromenade);
@@ -15658,14 +15807,14 @@ function createDormitoryComponent(textures, palette) {
   xform(crossCurbN, [0, 2.07, 1.86]);
   graniteGeos.push(crossCurbN);
   for (const gx of [-4.6, 4.6]) {
-    const spurWalk = new Bs(new ks(1.42, 0.06, 2.15), palette.plazaMat);
+    const spurWalk = new Bs(pavingGeo(1.42, 0.06, 2.15), palette.plazaMat);
     spurWalk.position.set(gx, 2.065, 1.48);
     spurWalk.receiveShadow = true;
     group.add(spurWalk);
     const spurFoundation = new ks(1.4, 0.38, 2.12);
     xform(spurFoundation, [gx, 1.88, 1.48]);
     warmStoneGeos.push(spurFoundation);
-    const rearCourtPad = new Bs(new ks(2.1, 0.07, 2.1), palette.plazaMat);
+    const rearCourtPad = new Bs(pavingGeo(2.1, 0.07, 2.1), palette.plazaMat);
     rearCourtPad.position.set(gx, 2.078, -3.1);
     rearCourtPad.receiveShadow = true;
     group.add(rearCourtPad);
@@ -15675,8 +15824,8 @@ function createDormitoryComponent(textures, palette) {
       graniteGeos.push(curb);
     }
   }
-  for (const [rx, rw] of [[-4.75, 6.8], [4.75, 6.8]]) {
-    const rearWalk = new Bs(new ks(rw, 0.07, 1.32), palette.plazaMat);
+  for (const [rx, rw] of [[-5, 7.3], [4.75, 6.8]]) {
+    const rearWalk = new Bs(pavingGeo(rw, 0.07, 1.32), palette.plazaMat);
     rearWalk.position.set(rx, 2.078, -3.22);
     rearWalk.receiveShadow = true;
     group.add(rearWalk);
@@ -15686,6 +15835,34 @@ function createDormitoryComponent(textures, palette) {
       graniteGeos.push(rCurb);
     }
   }
+  {
+    const endCurb = new ks(0.12, 0.09, 1.44);
+    xform(endCurb, [-8.59, 2.085, -3.22]);
+    graniteGeos.push(endCurb);
+    const seatY = 2.113 + 0.28;
+    const seat = new ks(0.3, 0.06, 0.95);
+    xform(seat, [-8.36, seatY, -3.22]);
+    applyWorldPlanarUVs(seat, 0.45, 0.45);
+    graniteGeos.push(seat);
+    for (const lz of [-0.38, 0.38]) {
+      const leg = new ks(0.24, 0.25, 0.08);
+      xform(leg, [-8.36, 2.113 + 0.125, -3.22 + lz]);
+      graniteGeos.push(leg);
+    }
+    const back = new ks(0.06, 0.24, 0.95);
+    xform(back, [-8.49, seatY + 0.15, -3.22]);
+    applyWorldPlanarUVs(back, 0.45, 0.45);
+    graniteGeos.push(back);
+  }
+  for (const o of group.children) {
+    if (!o.isMesh || o.material !== palette.plazaMat) continue;
+    const { x, y: y2, z: z2 } = o.position;
+    o.geometry.translate(x, y2, z2);
+    applyWorldPlanarUVs(o.geometry, 0.045, 0.038);
+    o.geometry.translate(-x, -y2, -z2);
+  }
+  for (const g2 of graniteGeos) applyWorldPlanarUVs(g2, 0.45, 0.45);
+  for (const g2 of noShadowTrimGeos) applyWorldPlanarUVs(g2, 0.45, 0.45);
   const dormGraniteMesh = new Bs(mergeSafe(graniteGeos), palette.graniteMat);
   dormGraniteMesh.castShadow = true;
   dormGraniteMesh.receiveShadow = true;
@@ -15814,16 +15991,20 @@ function createLibraryComponent(textures, palette) {
     xform(colShaft, [libX + px2, libY + 0.58 + 1.14, libZ + 3.46]);
     warmStoneGeos.push(colShaft);
   }
-  const porticoFrieze = new ks(2.74, 0.34, 1.24);
-  xform(porticoFrieze, [libX, libY + 0.58 + 2.3, libZ + 3.05]);
+  const porticoFrieze = new ks(2.74, 0.46, 1.24);
+  xform(porticoFrieze, [libX, libY + 0.58 + 2.36, libZ + 3.05]);
   warmStoneGeos.push(porticoFrieze);
   const porticoRoof = roofGroup(
     {
-      halfW: 1.54,
+      // Ends stop at x = ±1.40 (just past the 2.74-wide frieze) and the roof sits 0.12 higher, so its
+      // end skirts pass clear ABOVE the corner pavilions' inner eaves (x = ±1.16). The old ±1.54 roof
+      // at the pavilions' eave height crossed their hip ridges and let their red fascia poke up
+      // through its tiles. Gables stay at ±1.16 (halfW - inset).
+      halfW: 1.4,
       halfD: 0.92,
-      H: 0.6,
+      H: 0.52,
       mode: "xieshan",
-      inset: 0.38,
+      inset: 0.24,
       lift: 0.16,
       segU: 14,
       segV: 8,
@@ -15832,27 +16013,27 @@ function createLibraryComponent(textures, palette) {
     },
     palette.roofMats
   );
-  porticoRoof.position.set(0, 0.58 + 2.46, libZ === 0 ? 3.1 : 3.08);
+  porticoRoof.position.set(0, 0.58 + 2.58, libZ === 0 ? 3.1 : 3.08);
   libGroup.add(porticoRoof);
   for (const sx of [-1, 1]) {
     const cornerHall = new Bs(
-      fitBoxFacadeUVs(new ks(1.75, 2.38, 1.85), 1.75, 2.38, 1.85, 3.6),
+      fitBoxFacadeUVs(new ks(1.75, 2.38, 2.05), 1.75, 2.38, 2.05, 3.6),
       palette.libWallMat
     );
-    cornerHall.position.set(sx * 2.22, 0.58 + 1.19, 3.02);
+    cornerHall.position.set(sx * 2.22, 0.58 + 1.19, 2.92);
     cornerHall.castShadow = true;
     cornerHall.receiveShadow = true;
     libGroup.add(cornerHall);
     for (const cx of [-0.82, 0.82]) {
-      for (const cz of [-0.86, 0.86]) {
+      for (const cz of [-0.96, 0.96]) {
         const pil = new ks(0.2, 2.4, 0.2);
-        xform(pil, [libX + sx * 2.22 + cx, libY + 0.58 + 1.2, libZ + 3.02 + cz]);
+        xform(pil, [libX + sx * 2.22 + cx, libY + 0.58 + 1.2, libZ + 2.92 + cz]);
         warmStoneGeos.push(pil);
       }
     }
     const cornerRoof = roofGroup(
       {
-        halfW: 1.16,
+        halfW: 1.26,
         halfD: 1.06,
         H: 0.72,
         mode: "xieshan",
@@ -15866,7 +16047,7 @@ function createLibraryComponent(textures, palette) {
       palette.roofMats
     );
     cornerRoof.rotation.y = Math.PI / 2;
-    cornerRoof.position.set(sx * 2.22, 0.58 + 2.38, 3.02);
+    cornerRoof.position.set(sx * 2.22, 0.58 + 2.38, 2.92);
     libGroup.add(cornerRoof);
   }
   for (const sx of [-1, 1]) {
@@ -15880,9 +16061,9 @@ function createLibraryComponent(textures, palette) {
     libGroup.add(wing);
     const wingRoof = roofGroup(
       {
-        halfW: 1.12,
-        halfD: 1.68,
-        H: 0.78,
+        halfW: 1.62,
+        halfD: 1.05,
+        H: 0.74,
         mode: "xieshan",
         inset: 0.56,
         lift: 0.2,
@@ -15894,27 +16075,27 @@ function createLibraryComponent(textures, palette) {
       palette.roofMats
     );
     wingRoof.rotation.y = Math.PI / 2;
-    wingRoof.position.set(sx * 3.45, 0.58 + 2.42, -0.35);
+    wingRoof.position.set(sx * 3.45, 0.58 + 2.42, -0.32);
     libGroup.add(wingRoof);
   }
   const chimneyPedestal = new ks(0.68, 0.48, 0.68);
-  xform(chimneyPedestal, [libX + 2.55, libY + 0.58 + 3.24, libZ - 1.55]);
+  xform(chimneyPedestal, [libX + 2.3, libY + 0.58 + 3.24, libZ - 1.55]);
   graniteGeos.push(chimneyPedestal);
   const chimneyBase = new pu(0.24, 0.28, 1.65, 8);
-  xform(chimneyBase, [libX + 2.55, libY + 0.58 + 3.72, libZ - 1.55]);
+  xform(chimneyBase, [libX + 2.3, libY + 0.58 + 3.72, libZ - 1.55]);
   warmStoneGeos.push(chimneyBase);
   const chimneyCollar = new ks(0.62, 0.1, 0.62);
-  xform(chimneyCollar, [libX + 2.55, libY + 0.58 + 4.42, libZ - 1.55]);
+  xform(chimneyCollar, [libX + 2.3, libY + 0.58 + 4.42, libZ - 1.55]);
   graniteGeos.push(chimneyCollar);
   const chimneyCap = new pu(0.32, 0.24, 0.2, 8);
-  xform(chimneyCap, [libX + 2.55, libY + 0.58 + 4.56, libZ - 1.55]);
+  xform(chimneyCap, [libX + 2.3, libY + 0.58 + 4.56, libZ - 1.55]);
   graniteGeos.push(chimneyCap);
   const chimneyFinial = new Bs(
     new mu(0.32, 0.24, 4),
     palette.glazedRidgeMat
   );
   chimneyFinial.rotation.y = Math.PI / 4;
-  chimneyFinial.position.set(2.55, 0.58 + 4.78, -1.55);
+  chimneyFinial.position.set(2.3, 0.58 + 4.78, -1.55);
   chimneyFinial.castShadow = true;
   libGroup.add(chimneyFinial);
   const roofDeckY = 0.58 + 3.36;
@@ -17798,6 +17979,21 @@ function createFoliageComponent(textures, palette) {
       camphorRimColors.push(gradCrownColor(_gShadeBot, _gShadeMid, _gShadeTop, 0.35 + k2 * 0.3));
     }
   });
+  const DORM_BED_Y = 2.06;
+  for (const side of [-1, 1]) {
+    [-2, -1.62, -1.24, -0.86, -0.48, -0.1, 0.28].forEach((bz, idx) => {
+      const sr2 = mulberry32(2100 + idx * 17 + (side > 0 ? 0 : 500));
+      for (let k2 = 0; k2 < 3; k2++) {
+        dummy.position.set(side * 7.73 + (sr2() - 0.5) * 0.08, DORM_BED_Y + 0.19 + sr2() * 0.06, bz + (sr2() - 0.5) * 0.24);
+        dummy.rotation.set((sr2() - 0.5) * 0.3, sr2() * Math.PI * 2, (sr2() - 0.5) * 0.3);
+        const sc2 = 0.34 + sr2() * 0.06;
+        dummy.scale.set(sc2 * 1.1, sc2 * 0.82, sc2 * 1.1);
+        dummy.updateMatrix();
+        camphorRimMatrices.push(dummy.matrix.clone());
+        camphorRimColors.push(gradCrownColor(_gShadeBot, _gShadeMid, _gShadeTop, 0.35 + k2 * 0.3));
+      }
+    });
+  }
   for (let i = 0; i < 240; i++) {
     const eastSide = i >= 195;
     const ux = eastSide ? 9.5 + rand() * 19 : -17.2 - rand() * 34;
@@ -19689,11 +19885,27 @@ var ROUTE_WAYPOINTS = [
   [1.6, 2.5, 2.13],
   [1.8, 2.15, 2.17],
   // sakura stop
-  // --- step back from the dormitory and glide over it onto the library terrace ---
-  [1.6, 2.9, 2.17],
-  // take-off point, ~1.9 units in front of the dormitory roof deck
-  [1.25, -6.75, 4.62, 9.6],
-  // FLIGHT over the dormitory pavilions and the library gate -> library stop
+  // --- on foot through the dormitory's central arch passage and up the 百步梯 onto the library terrace ---
+  [1.2, 1.9, 2.17],
+  [0.4, 1.45, 2.17],
+  [0, 1, 2.17],
+  // in front of the central arch (portal face z 0.72)
+  [0, 0.5, 2.23],
+  // first passage step
+  [0, -0.8, 2.48],
+  [0, -2.14, 2.73],
+  // last passage step at the north portal (arch crown 4.27)
+  [0, -2.45, 2.73],
+  // landing outside the portal
+  [0, -2.55, 2.8],
+  // foot of the upper flight
+  [0, -4.45, 3.91],
+  // under the bridge beam (soffit 5.48)
+  [0, -5.62, 4.595],
+  // top of the flight, flush with the library forecourt
+  [0.5, -6.2, 4.6],
+  [1.25, -6.75, 4.62],
+  // library stop
   // --- around the rotunda: terrace south edge -> courtyard -> lakeside promenade -> pier ---
   [3, -5.6, 4.59],
   [3.6, -5, 4.59],
@@ -19701,8 +19913,8 @@ var ROUTE_WAYPOINTS = [
   [5, -3.3, 2.1, 6.4],
   // FLIGHT: short glide over the balustrade down into the open courtyard
   [6.5, -3.3, 2.1],
-  [7.8, -3.3, 2.12],
-  // east end of the courtyard
+  [7.45, -3.3, 2.12],
+  // east end of the courtyard, ~0.6 short of the terrace-edge railing (x 8.08)
   // FLIGHT onto the pier deck, over the terrace's east corner (~5.4) and the low roof (~2.0) of the
   // lakeside pavilion, which leaves no walkable gap along the promenade
   [9.8, -7.6, 0.63, 7],
@@ -20229,11 +20441,32 @@ function createProtagonist(textures) {
       animStart = 0;
     }
   }
+  const liftA = new Ci();
+  const liftB = new Ci();
+  function billboardLift(dx, dz) {
+    if (!route || routeFlyingAt(curFrac)) return 0;
+    const d2 = Math.hypot(dx, dz);
+    if (d2 < 1e-4) return 0;
+    const ux = dx / d2;
+    const uz = dz / d2;
+    const eps = 0.15 / route.total;
+    routePointAtFraction(curFrac - eps, liftA);
+    routePointAtFraction(curFrac + eps, liftB);
+    const tx = liftB.x - liftA.x;
+    const tz = liftB.z - liftA.z;
+    const th2 = Math.hypot(tx, tz);
+    if (th2 < 1e-4) return 0;
+    const along = (ux * tx + uz * tz) / th2 * BILLBOARD_Z_OFFSET;
+    routePointAtFraction(curFrac, liftA);
+    routePointAtFraction(curFrac + along / route.total, liftB);
+    return Zn.clamp(liftB.y - liftA.y + 0.01, 0, 0.35);
+  }
   function update(dt2, elapsed, camera) {
     if (camera) {
       const dx = camera.position.x - group.position.x;
       const dz = camera.position.z - group.position.z;
       rigBillboard.rotation.y = Math.atan2(dx, dz);
+      sprite.position.y = billboardLift(dx, dz);
     }
     if (poseOverride) {
       applyPose({ elapsed, ...poseOverride });

@@ -301,9 +301,18 @@ export function createTerrainComponent(textures, palette) {
   applyWorldPlanarUVs(tier1Body, 0.28, 0.34);
   ashlarGeos.push(tier1Body);
 
-  const tier1EastCoping = new THREE.BoxGeometry(0.46, 0.16, 15.36);
-  xform(tier1EastCoping, [8.14, 2.06, -3.2]);
+  // Coping runs only along the exposed east wall, ending at the library terrace wall face (z ≈ -4.35);
+  // it used to run on to z -10.9 and stick out of the terrace pier's side
+  const tier1EastCoping = new THREE.BoxGeometry(0.46, 0.16, 8.83);
+  xform(tier1EastCoping, [8.14, 2.06, 0.065]);
+  applyWorldPlanarUVs(tier1EastCoping, 0.45, 0.45);
   graniteGeos.push(tier1EastCoping);
+  // Corner pier where the tier-1 coping meets the library terrace wall: it fills the re-entrant slot
+  // between the coping end and the terrace pilaster (x 8.62), so the coping and railing butt into
+  // masonry instead of stopping in the air over the water
+  const tier1CornerPier = new THREE.BoxGeometry(0.69, 2.15, 0.30);
+  xform(tier1CornerPier, [8.295, 1.075, -4.27]);
+  graniteGeos.push(tier1CornerPier);
 
   for (const tz of [-3.6, -1.2, 1.2, 3.6]) {
     const pil = new THREE.BoxGeometry(0.28, 2.08, 0.42);
@@ -323,19 +332,26 @@ export function createTerrainComponent(textures, palette) {
   xform(tier1BalustradeR, [4.85, 2.26, 4.32]);
   graniteGeos.push(tier1BalustradeR);
 
-  const tier1EastCurb = new THREE.BoxGeometry(0.18, 0.12, 5.92);
-  xform(tier1EastCurb, [8.08, 2.20, 1.36]);
+  // East terrace-edge railing runs the full open edge: from the south end (z 4.35) past the old
+  // dormitory's planted strip and along the courtyard behind it, ending against the library
+  // terrace wall (face at z ≈ -4.35) — no open drop at the end of the courtyard walk
+  const tier1EastCurb = new THREE.BoxGeometry(0.18, 0.12, 8.65);
+  xform(tier1EastCurb, [8.08, 2.20, 0.025]);
+  applyWorldPlanarUVs(tier1EastCurb, 0.45, 0.45); // stone-scale UVs (default box UVs streaked like planks)
   graniteGeos.push(tier1EastCurb);
-  const tier1EastRail = new THREE.BoxGeometry(0.22, 0.10, 5.98);
-  xform(tier1EastRail, [8.08, 2.74, 1.36]);
+  const tier1EastRail = new THREE.BoxGeometry(0.22, 0.10, 8.65);
+  xform(tier1EastRail, [8.08, 2.74, 0.025]);
+  applyWorldPlanarUVs(tier1EastRail, 0.45, 0.45);
   graniteGeos.push(tier1EastRail);
-  const tier1PostZs = [-1.5, 0.45, 2.4, 4.28];
+  const tier1PostZs = [-4.24, -2.87, -1.5, 0.45, 2.4, 4.28];
   tier1PostZs.forEach((pz, idx) => {
     const post = new THREE.BoxGeometry(0.22, 0.62, 0.22);
     xform(post, [8.08, 2.48, pz]);
+    applyWorldPlanarUVs(post, 0.45, 0.45);
     graniteGeos.push(post);
     const cap = new THREE.BoxGeometry(0.28, 0.08, 0.28);
     xform(cap, [8.08, 2.82, pz]);
+    applyWorldPlanarUVs(cap, 0.45, 0.45);
     graniteGeos.push(cap);
     if (idx < tier1PostZs.length - 1) {
       const zNext = tier1PostZs[idx + 1];
@@ -343,6 +359,7 @@ export function createTerrainComponent(textures, palette) {
         const bz = THREE.MathUtils.lerp(pz, zNext, b / 4);
         const bal = new THREE.BoxGeometry(0.08, 0.46, 0.08);
         xform(bal, [8.08, 2.46, bz]);
+        applyWorldPlanarUVs(bal, 0.45, 0.45);
         graniteGeos.push(bal);
       }
     }
@@ -375,8 +392,10 @@ export function createTerrainComponent(textures, palette) {
   xform(tier2EastCoping, [8.96, 4.42, -11.9]);
   graniteGeos.push(tier2EastCoping);
 
-  const tier2EastLedge = new THREE.BoxGeometry(0.32, 0.24, 15.16);
-  xform(tier2EastLedge, [9.06, 2.24, -11.9]);
+  // Mid-height ledge ends inside the last pilaster (z -4.94..-4.46) instead of poking 0.14 past it
+  // as a lone stub on the terrace corner
+  const tier2EastLedge = new THREE.BoxGeometry(0.32, 0.24, 14.88);
+  xform(tier2EastLedge, [9.06, 2.24, -12.04]);
   graniteGeos.push(tier2EastLedge);
 
   const tier2EastBasePlinth = new THREE.BoxGeometry(0.42, 0.56, 15.24);
@@ -625,6 +644,9 @@ export function createTerrainComponent(textures, palette) {
     soilGeos.push(pitSoil);
   }
 
+  // Stone-scale world UVs on every granite piece: default box UVs stretch the granite texture along
+  // long or tall boxes (pilasters, piers, copings) into streaks that read as bark or timber grain
+  for (const g of graniteGeos) applyWorldPlanarUVs(g, 0.45, 0.45);
   const graniteBatch = new THREE.Mesh(mergeSafe(graniteGeos), palette.graniteMat);
   graniteBatch.castShadow = true;
   graniteBatch.receiveShadow = true;

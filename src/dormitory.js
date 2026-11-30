@@ -64,6 +64,9 @@ export function createDormitoryComponent(textures, palette) {
   const group = new THREE.Group();
   group.name = 'component-old-dormitory';
 
+  // Paving slabs get world-scale UVs matching the archway plaza's flagstone size (~1.4 units per
+  // flag); default box UVs squeezed 16x22 flags into every slab, so long narrow walks read as deck boards
+  const pavingGeo = (w, h, d) => applyWorldPlanarUVs(new THREE.BoxGeometry(w, h, d), 0.045, 0.038);
   const graniteGeos = [];
   const noShadowTrimGeos = [];
   const warmStoneGeos = [];
@@ -77,11 +80,26 @@ export function createDormitoryComponent(textures, palette) {
 
   // Strictly confined outside gatehouse pier envelopes ([-5.52,-3.68], [-0.92,+0.92], [+3.68,+5.52])
   const wingSpecs = [
-    { wx: -6.88, wLen: 2.68 },
+    // outer wings run from x 5.54 to x 7.14 (exactly 4 window columns, none cut); the end piers
+    // butt against them, so the building stands back from the terrace edge (wall face x 8.20)
+    // with a planted shrub strip in front of each end (see foliage.js)
+    { wx: -6.34, wLen: 1.60 },
     { wx: -2.30, wLen: 2.72 },
     { wx: 2.30, wLen: 2.72 },
-    { wx: 6.88, wLen: 2.68 },
+    { wx: 6.34, wLen: 1.60 },
   ];
+  // Facade window grid on the wing walls, matching fitBoxFacadeUVs(…, 3.5) and the dorm facade
+  // texture (4 columns per tile, map.repeat.x = 2): window columns = 8 × quarter-snapped repeats.
+  // Window rows (local wall height 0..2.46): ground 0.31–0.73, first 1.12–1.54, top 1.92–2.35.
+  const facadeColumns = (len) => 8 * Math.max(0.25, Math.round((len / 3.5) * 4) / 4);
+  // Top-surface height (dormGroup-local y) of the pent eave at dormGroup-local z; eaves are 0.09 thick
+  // boxes centred at y 1.78, z +1.32 (front, tilted +0.36 rad) / z -1.30 (rear, tilted -0.36 rad)
+  const eaveTopY = (zLocal, side) => {
+    const th = side > 0 ? 0.36 : -0.36;
+    const zc = side > 0 ? 1.32 : -1.30;
+    const dz = (zLocal - zc - 0.045 * Math.sin(th)) / Math.cos(th);
+    return 1.78 + 0.045 * Math.cos(th) - dz * Math.sin(th);
+  };
   wingSpecs.forEach(({ wx, wLen }) => {
     // Wing walls keep receiveShadow=true but castShadow=false so facade moldings never show sawtooth shadow acne
     const frontBarGeo = fitBoxFacadeUVs(new THREE.BoxGeometry(wLen, 2.46, 0.88), wLen, 2.46, 0.88, 3.5);
@@ -99,8 +117,10 @@ export function createDormitoryComponent(textures, palette) {
     dormGroup.add(rearBar);
 
     for (const sx of [-1, 1]) {
-      const endWall = new THREE.BoxGeometry(0.44, 2.46, 2.48);
-      xform(endWall, [wx + sx * (wLen * 0.5 - 0.22), 2.15 + 1.23, -0.8]);
+      // End caps sit just INSIDE both facade planes (faces at z +0.46 / -2.04) and 1 cm in from the
+      // wing end, so they never share a surface with a facade (that z-fought the outermost windows)
+      const endWall = new THREE.BoxGeometry(0.44, 2.46, 2.40);
+      xform(endWall, [wx + sx * (wLen * 0.5 - 0.23), 2.15 + 1.23, -0.8]);
       applyWorldPlanarUVs(endWall, 0.45, 0.45);
       warmStoneGeos.push(endWall);
     }
@@ -116,14 +136,38 @@ export function createDormitoryComponent(textures, palette) {
       const band = new THREE.BoxGeometry(wLen, 0.09, 2.60);
       xform(band, [wx, 2.15 + bandY, -0.8]);
       applyWorldPlanarUVs(band, 0.45, 0.45);
-      noShadowTrimGeos.push(band);
+      noShadowWarmGeos.push(band); // warm sandstone: grey granite tops caught sky light as a pale blue seam line
     }
-    for (const pxOff of [-wLen * 0.44, 0, wLen * 0.44]) {
+    // Pilasters stand in the gaps BETWEEN window columns (next to each end, and at the centre),
+    // never across a window
+    // Slim pilasters (0.10 wide, ~0.05 proud of the wall) leave a wall margin either side of the gap
+    const colW = wLen / facadeColumns(wLen);
+    for (const pxOff of [-wLen * 0.5 + colW, 0, wLen * 0.5 - colW]) {
       for (const sz of [-1, 1]) {
-        const dPil = new THREE.BoxGeometry(0.18, 2.46, 0.22);
-        xform(dPil, [wx + pxOff, 2.15 + 1.23, -0.8 + sz * 1.26]);
-        applyWorldPlanarUVs(dPil, 0.45, 0.45);
-        noShadowWarmGeos.push(dPil);
+        if (pxOff !== 0) {
+          // End pilasters run full height; the pent eave runs between them and dies into their sides
+          const dPil = new THREE.BoxGeometry(0.10, 2.46, 0.10);
+          xform(dPil, [wx + pxOff, 2.15 + 1.23, -0.8 + sz * 1.26]);
+          applyWorldPlanarUVs(dPil, 0.45, 0.45);
+          noShadowWarmGeos.push(dPil);
+        } else {
+          // Centre pilaster passes behind the eave: the lower shaft ends inside the eave body, and the
+          // upper shaft's foot is cut to the eave's sloping top so it stands on the eave with no gap
+          // and no shaft poking up through the tiles
+          const lower = new THREE.BoxGeometry(0.10, 1.80, 0.10);
+          xform(lower, [wx, 2.15 + 0.90, -0.8 + sz * 1.26]);
+          applyWorldPlanarUVs(lower, 0.45, 0.45);
+          noShadowWarmGeos.push(lower);
+          const upper = new THREE.BoxGeometry(0.10, 2.46 - 1.80, 0.10);
+          xform(upper, [wx, 2.15 + (1.80 + 2.46) * 0.5, -0.8 + sz * 1.26]);
+          const up = upper.attributes.position;
+          for (let i = 0; i < up.count; i++) {
+            if (up.getY(i) < 2.15 + 1.81) up.setY(i, 2.15 + eaveTopY(up.getZ(i) + 0.8, sz) + 0.001);
+          }
+          up.needsUpdate = true;
+          applyWorldPlanarUVs(upper, 0.45, 0.45);
+          noShadowWarmGeos.push(upper);
+        }
       }
     }
     const eaveCornice = new THREE.BoxGeometry(wLen, 0.12, 2.76);
@@ -131,23 +175,64 @@ export function createDormitoryComponent(textures, palette) {
     applyWorldPlanarUVs(eaveCornice, 0.45, 0.45);
     noShadowTrimGeos.push(eaveCornice);
 
+    // Pent eaves run from end pilaster to end pilaster (not into the end bays or the gate towers)
+    // Eave (with its end caps) stops on the end pilasters' centre lines, so even from close perspective
+    // its ends land on the pilasters rather than reading as overrunning onto the outer window columns
+    const eaveLen = wLen - 2 * colW - 0.04;
+    const eaveMat = palette.glazedEaveMat || palette.glazedTileMat;
+    const capMat = palette.glazedEaveCapMat || eaveMat;
+    // Each eave end gets a ridge-tile end cap (hides the flat-cut tile ends) ...
+    const addEaveEndCaps = (eave, depth) => {
+      for (const ex of [-1, 1]) {
+        // plain ridge-tile glaze (the fluted tile map squeezed onto a 4 cm box read as a grille), and only
+        // 1 cm proud of the eave above and below so the cap no longer dangles under the eave body
+        // 8 cm wide, reaching the outer edge of the end pilaster/corbel (pilaster centre +0.05), so the
+        // corbel's lit top no longer peeks out beside the cap as a bright sliver
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, depth + 0.04), capMat);
+        cap.position.x = ex * (eaveLen * 0.5 + 0.03);
+        eave.add(cap);
+      }
+    };
+    // ... and rests on a small stone corbel on the pilaster beneath it
+    for (const ex of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const corbel = new THREE.BoxGeometry(0.10, 0.12, 0.14);
+        xform(corbel, [wx + ex * (wLen * 0.5 - colW), 2.15 + 1.675, -0.8 + sz * 1.38]);
+        applyWorldPlanarUVs(corbel, 0.45, 0.45);
+        noShadowWarmGeos.push(corbel);
+      }
+    }
     // Signature sloped peacock-turquoise glazed tile front wing eaves (02054597.jpg)
-    const wingGlazeEave = new THREE.Mesh(
-      new THREE.BoxGeometry(wLen, 0.09, 0.42),
-      palette.glazedTileMat
-    );
-    wingGlazeEave.position.set(wx, 1.98, 1.32);
+    const wingGlazeEave = new THREE.Mesh(new THREE.BoxGeometry(eaveLen, 0.09, 0.42), eaveMat);
+    // pent eave between the first-floor and top-floor window rows (spans ~1.66–1.90), clear of both
+    wingGlazeEave.position.set(wx, 1.78, 1.32);
     wingGlazeEave.rotation.x = 0.36;
     wingGlazeEave.castShadow = true;
+    addEaveEndCaps(wingGlazeEave, 0.42);
     dormGroup.add(wingGlazeEave);
 
-    const rearGlazeEave = new THREE.Mesh(
-      new THREE.BoxGeometry(wLen, 0.09, 0.38),
-      palette.glazedTileMat
-    );
-    rearGlazeEave.position.set(wx, 1.98, -1.30);
+    const rearGlazeEave = new THREE.Mesh(new THREE.BoxGeometry(eaveLen, 0.09, 0.38), eaveMat);
+    rearGlazeEave.position.set(wx, 1.78, -1.30);
     rearGlazeEave.rotation.x = -0.36;
+    addEaveEndCaps(rearGlazeEave, 0.38);
     dormGroup.add(rearGlazeEave);
+
+    // Small glazed saddle where the centre pilaster rises out of each eave, so the tiles read as
+    // turning up against the pilaster instead of the shaft punching through the roof
+    for (const side of [1, -1]) {
+      const sz0 = side * 1.335;
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.07), capMat);
+      saddle.position.set(wx, eaveTopY(sz0, side) + 0.016, sz0);
+      saddle.rotation.x = side * 0.36;
+      dormGroup.add(saddle);
+    }
+
+    // Flat roof terrace laid in flagstones inside the parapet (the cornice top's granite coursing
+    // lines ran the full wing length and read as boarding)
+    const roofDeck = new THREE.Mesh(pavingGeo(wLen, 0.012, 2.38), palette.plazaMat);
+    roofDeck.position.set(wx, 2.15 + 2.59 + 0.006, -0.8);
+    roofDeck.receiveShadow = true;
+    group.add(roofDeck);
 
     for (const sz of [-1, 1]) {
       const rail = new THREE.BoxGeometry(wLen, 0.28, 0.12);
@@ -158,19 +243,56 @@ export function createDormitoryComponent(textures, palette) {
   });
 
   // Outer wing end stone piers closing the east and west flanks cleanly with matching facade glazing
+  // The pier butts against the outer wing's end (x 7.14) instead of overlapping it; its outer face is
+  // at x 7.50. Windows only on the outer END face; its narrow front/back faces are plain wall (no slit
+  // windows folded around the corner).
   for (const sx of [-1, 1]) {
-    const flankWall = new THREE.Mesh(
-      fitBoxFacadeUVs(new THREE.BoxGeometry(0.46, 2.46, 2.56), 0.46, 2.46, 2.56, 3.2),
-      palette.dormWallMat
-    );
-    flankWall.position.set(sx * 8.44, 2.15 + 1.23, -0.8);
+    const flankGeo = fitBoxFacadeUVs(new THREE.BoxGeometry(0.36, 2.46, 2.56), 0.36, 2.46, 2.56, 3.2);
+    const fNor = flankGeo.attributes.normal;
+    const fUv = flankGeo.attributes.uv;
+    for (let i = 0; i < fUv.count; i++) {
+      if (Math.abs(fNor.getZ(i)) > 0.5) fUv.setX(i, 0.02); // sample plain wall between window columns
+    }
+    fUv.needsUpdate = true;
+    const flankWall = new THREE.Mesh(flankGeo, palette.dormWallMat);
+    flankWall.position.set(sx * 7.32, 2.15 + 1.23, -0.8);
     flankWall.castShadow = true;
     flankWall.receiveShadow = true;
     group.add(flankWall);
-    const flankCoping = new THREE.BoxGeometry(0.54, 0.14, 2.74);
-    xform(flankCoping, [sx * 8.44, 2.15 + 2.54, -0.8]);
+    const flankCoping = new THREE.BoxGeometry(0.44, 0.14, 2.74);
+    xform(flankCoping, [sx * 7.30, 2.15 + 2.54, -0.8]);
     applyWorldPlanarUVs(flankCoping, 0.45, 0.45);
     graniteGeos.push(flankCoping);
+
+    // Warm-stone facings on the pier's front and back, standing 5 cm proud, so the blank bay at the
+    // corner reads as a corner pier (like the gate towers) rather than a missing window column
+    for (const sz of [-1, 1]) {
+      const facing = new THREE.BoxGeometry(0.36, 2.46, 0.05);
+      xform(facing, [sx * 7.32, 2.15 + 1.23, -0.8 + sz * (1.28 + 0.025)]);
+      applyWorldPlanarUVs(facing, 0.45, 0.45);
+      warmStoneGeos.push(facing);
+    }
+    // String courses return around the pier (same heights/depth as the wing bands) instead of
+    // stopping raw at the corner
+    for (const bandY of [0.88, 1.72]) {
+      // 2.68 deep: wraps OVER the pier's warm-stone facings (outer face at ±1.33), which used to hide it
+      const band = new THREE.BoxGeometry(0.40, 0.09, 2.68);
+      xform(band, [sx * 7.32, 2.15 + bandY, -0.8]);
+      applyWorldPlanarUVs(band, 0.45, 0.45);
+      noShadowWarmGeos.push(band); // warm sandstone: grey granite tops caught sky light as a pale blue seam line
+    }
+    // Roof parapet continues over the pier and closes across the end face (the long-side parapets
+    // used to stop at the wing end, and the end had none)
+    for (const sz of [-1, 1]) {
+      const railExt = new THREE.BoxGeometry(0.36, 0.28, 0.12);
+      xform(railExt, [sx * 7.32, 2.15 + 2.74, -0.8 + sz * 1.25]);
+      applyWorldPlanarUVs(railExt, 0.45, 0.45);
+      graniteGeos.push(railExt);
+    }
+    const railEnd = new THREE.BoxGeometry(0.12, 0.28, 2.62);
+    xform(railEnd, [sx * 7.44, 2.15 + 2.74, -0.8]);
+    applyWorldPlanarUVs(railEnd, 0.45, 0.45);
+    graniteGeos.push(railEnd);
   }
 
   // Three completely OPEN Roman vaulted through-archways + ascending stairs + enclosed rooftop pavilion halls
@@ -192,6 +314,12 @@ export function createDormitoryComponent(textures, palette) {
       const archRing = new THREE.TorusGeometry(archR + 0.03, 0.055, 6, 18, Math.PI);
       xform(archRing, [worldX, worldY + archH - archR, faceZ]);
       graniteGeos.push(archRing);
+      // Impost blocks at the springing line give the archivolt's ends something to land on
+      for (const ix of [-1, 1]) {
+        const impost = new THREE.BoxGeometry(0.17, 0.08, 0.14);
+        xform(impost, [worldX + ix * (archR + 0.03), worldY + archH - archR - 0.04, faceZ]);
+        graniteGeos.push(impost);
+      }
 
       const keystone = new THREE.BoxGeometry(0.16, 0.22, 0.10);
       xform(keystone, [worldX, worldY + archH + 0.04, faceZ]);
@@ -272,10 +400,14 @@ export function createDormitoryComponent(textures, palette) {
       const tunnelStepN = 10;
       for (let s = 0; s < tunnelStepN; s++) {
         const ft = s / (tunnelStepN - 1);
-        const stepY = worldY + 0.04 + ft * 1.02;
+        // Rises 0.50 (was 1.02) under the level vault so a person (1.35 tall) clears the north portal's
+        // arch crown (4.27) with ~0.19 to spare; each step is solid down to the passage floor
+        const stepY = worldY + 0.04 + ft * 0.50;
         const stepZ = worldZ + 1.34 - ft * 2.68;
-        const step = new THREE.BoxGeometry(1.10, 0.08, 0.30);
-        xform(step, [worldX, stepY, stepZ]);
+        const stepTop = stepY + 0.04;
+        const stepBot = worldY - 0.02;
+        const step = new THREE.BoxGeometry(1.10, stepTop - stepBot, 0.30);
+        xform(step, [worldX, (stepTop + stepBot) * 0.5, stepZ]);
         graniteGeos.push(step);
       }
     } else {
@@ -388,22 +520,62 @@ export function createDormitoryComponent(textures, palette) {
   const upperStepCount = 26;
   for (let i = 0; i < upperStepCount; i++) {
     const t = i / (upperStepCount - 1);
-    const sy = 3.16 + t * 1.40;
-    const sz = -2.20 - t * 3.88;
+    // after a short landing outside the north portal it climbs from tread top 2.80 (z -2.55) to 4.595,
+    // flush with the library forecourt slab whose edge it meets at z -5.62
+    const sy = 2.7625 + t * 1.795;
+    const sz = -2.55 - t * 3.07;
     const step = new THREE.BoxGeometry(2.02, 0.075, 0.20);
     xform(step, [0, sy, sz]);
     graniteGeos.push(step);
+    // riser face 6 mm proud of the tread nose (they used to share a plane and z-fought)
     const riser = new THREE.BoxGeometry(2.00, 0.075, 0.06);
-    xform(riser, [0, sy - 0.045, sz + 0.07]);
+    xform(riser, [0, sy - 0.045, sz + 0.076]);
     darkRiserGeos.push(riser);
   }
-  const upperStairBed = new THREE.BoxGeometry(2.14, 1.48, 3.80);
-  xform(upperStairBed, [0, 3.10, -4.15]);
-  warmStoneGeos.push(upperStairBed);
+  // Sloped stone cheek walls along both sides of the upper flight, their top 6 cm above the tread line,
+  // so from the side courts the stepped support mass reads as one stair, not a second sawtooth stair
+  {
+    const cheekShape = new THREE.Shape();
+    // profile in (u = -z, v = y)
+    cheekShape.moveTo(2.25, 2.06);
+    cheekShape.lineTo(2.25, 2.79);
+    cheekShape.lineTo(2.55, 2.86);
+    cheekShape.lineTo(5.62, 4.655);
+    cheekShape.lineTo(5.62, 2.06);
+    cheekShape.closePath();
+    for (const cx of [-1.045, 1.045]) {
+      const cheek = new THREE.ExtrudeGeometry(cheekShape, { depth: 0.07, bevelEnabled: false });
+      cheek.rotateY(Math.PI / 2); // extrusion axis -> world x, shape u -> world -z
+      cheek.translate(cx - 0.035, 0, 0);
+      applyWorldPlanarUVs(cheek, 0.45, 0.45);
+      warmStoneGeos.push(cheek);
+    }
+  }
+  // Stepped solid mass under the upper flight, each block reaching down to the rear court (the old
+  // single flat-topped bed, top 3.84, buried the lower half of the steps and left a 0.6 wall at the
+  // passage exit)
+  for (let i = 0; i < upperStepCount; i++) {
+    const t = i / (upperStepCount - 1);
+    const top = 2.7625 + t * 1.795 - 0.035;
+    const bed = new THREE.BoxGeometry(2.14, top - 2.06, 0.14);
+    xform(bed, [0, (top + 2.06) * 0.5, -2.55 - t * 3.07]);
+    warmStoneGeos.push(bed);
+  }
+  // landing between the arch passage's north portal (last step top 2.73) and the flight
+  const stairLanding = new THREE.BoxGeometry(2.14, 2.73 - 2.06, 0.30);
+  xform(stairLanding, [0, (2.73 + 2.06) * 0.5, -2.40]);
+  graniteGeos.push(stairLanding);
 
   // Turquoise glazed corridor bridge lintel spanning above the upper flight at Tier 2 crest (04d2763a.jpg)
   const stairBridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.24, 0.72), palette.warmStoneMat);
-  stairBridgeBeam.position.set(0, 5.26, -4.45);
+  // raised 0.34 (soffit 5.48) for >= 1.5 headroom over the flight, and carried on two piers that stand
+  // on the terrace coping either side of the stair canyon (it used to float)
+  stairBridgeBeam.position.set(0, 5.60, -4.45);
+  for (const px of [-1.22, 1.22]) {
+    const pier = new THREE.BoxGeometry(0.26, 5.48 - 4.53, 0.30);
+    xform(pier, [px, (5.48 + 4.53) * 0.5, -4.45]);
+    warmStoneGeos.push(pier);
+  }
   stairBridgeBeam.castShadow = true;
   group.add(stairBridgeBeam);
   const stairBridgeRoof = roofGroup(
@@ -421,7 +593,7 @@ export function createDormitoryComponent(textures, palette) {
     },
     palette.roofMats
   );
-  stairBridgeRoof.position.set(0, 5.38, -4.45);
+  stairBridgeRoof.position.set(0, 5.72, -4.45);
   group.add(stairBridgeRoof);
 
   const risersMesh = new THREE.Mesh(mergeSafe(darkRiserGeos), palette.darkTimberMat);
@@ -460,7 +632,7 @@ export function createDormitoryComponent(textures, palette) {
   }
 
   // Central promenade & symmetrical Dormitory South forecourt apron + lateral arch walkways
-  const terraceWalk = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.07, 3.65), palette.plazaMat);
+  const terraceWalk = new THREE.Mesh(pavingGeo(2.58, 0.07, 3.65), palette.plazaMat);
   terraceWalk.position.set(0, 2.13, 2.52);
   terraceWalk.receiveShadow = true;
   group.add(terraceWalk);
@@ -468,7 +640,7 @@ export function createDormitoryComponent(textures, palette) {
   xform(terracePierBase, [0, 1.88, 2.52]);
   warmStoneGeos.push(terracePierBase);
 
-  const frontApron = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.06, 0.94), palette.plazaMat);
+  const frontApron = new THREE.Mesh(pavingGeo(11.4, 0.06, 0.94), palette.plazaMat);
   frontApron.position.set(0, 2.065, 0.86);
   frontApron.receiveShadow = true;
   group.add(frontApron);
@@ -479,7 +651,7 @@ export function createDormitoryComponent(textures, palette) {
   xform(apronCurbS, [0, 2.075, 1.32]);
   graniteGeos.push(apronCurbS);
 
-  const crossPromenade = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.06, 1.38), palette.plazaMat);
+  const crossPromenade = new THREE.Mesh(pavingGeo(11.4, 0.06, 1.38), palette.plazaMat);
   crossPromenade.position.set(0, 2.065, 2.55);
   crossPromenade.receiveShadow = true;
   group.add(crossPromenade);
@@ -494,7 +666,7 @@ export function createDormitoryComponent(textures, palette) {
   graniteGeos.push(crossCurbN);
 
   for (const gx of [-4.60, 4.60]) {
-    const spurWalk = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.06, 2.15), palette.plazaMat);
+    const spurWalk = new THREE.Mesh(pavingGeo(1.42, 0.06, 2.15), palette.plazaMat);
     spurWalk.position.set(gx, 2.065, 1.48);
     spurWalk.receiveShadow = true;
     group.add(spurWalk);
@@ -503,7 +675,7 @@ export function createDormitoryComponent(textures, palette) {
     warmStoneGeos.push(spurFoundation);
 
     // Rear open patio exiting out the north mouth of left & right open Roman archways
-    const rearCourtPad = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.07, 2.10), palette.plazaMat);
+    const rearCourtPad = new THREE.Mesh(pavingGeo(2.10, 0.07, 2.10), palette.plazaMat);
     rearCourtPad.position.set(gx, 2.078, -3.10);
     rearCourtPad.receiveShadow = true;
     group.add(rearCourtPad);
@@ -516,8 +688,10 @@ export function createDormitoryComponent(textures, palette) {
   }
 
   // Lateral rear dressed garden path behind the Dormitory wings (split cleanly around the open center stairway)
-  for (const [rx, rw] of [[-4.75, 6.8], [4.75, 6.8]]) {
-    const rearWalk = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.07, 1.32), palette.plazaMat);
+  // (west segment runs a little past the building's west end to a paved end with a garden bench,
+  // instead of stopping square in the lawn; the east segment ends at the terrace-edge railing)
+  for (const [rx, rw] of [[-5.0, 7.3], [4.75, 6.8]]) {
+    const rearWalk = new THREE.Mesh(pavingGeo(rw, 0.07, 1.32), palette.plazaMat);
     rearWalk.position.set(rx, 2.078, -3.22);
     rearWalk.receiveShadow = true;
     group.add(rearWalk);
@@ -528,6 +702,39 @@ export function createDormitoryComponent(textures, palette) {
     }
   }
 
+  // West end of the rear garden path: a closing curb and a granite garden bench facing back along
+  // the path (path surface top at y 2.113)
+  {
+    const endCurb = new THREE.BoxGeometry(0.12, 0.09, 1.44);
+    xform(endCurb, [-8.59, 2.085, -3.22]);
+    graniteGeos.push(endCurb);
+    const seatY = 2.113 + 0.28;
+    const seat = new THREE.BoxGeometry(0.30, 0.06, 0.95);
+    xform(seat, [-8.36, seatY, -3.22]);
+    applyWorldPlanarUVs(seat, 0.45, 0.45);
+    graniteGeos.push(seat);
+    for (const lz of [-0.38, 0.38]) {
+      const leg = new THREE.BoxGeometry(0.24, 0.25, 0.08);
+      xform(leg, [-8.36, 2.113 + 0.125, -3.22 + lz]);
+      graniteGeos.push(leg);
+    }
+    const back = new THREE.BoxGeometry(0.06, 0.24, 0.95);
+    xform(back, [-8.49, seatY + 0.15, -3.22]);
+    applyWorldPlanarUVs(back, 0.45, 0.45);
+    graniteGeos.push(back);
+  }
+
+  // Paving slabs share one world-space flag grid, so overlapping/adjacent slabs keep their joints aligned
+  for (const o of group.children) {
+    if (!o.isMesh || o.material !== palette.plazaMat) continue;
+    const { x, y, z } = o.position;
+    o.geometry.translate(x, y, z);
+    applyWorldPlanarUVs(o.geometry, 0.045, 0.038);
+    o.geometry.translate(-x, -y, -z);
+  }
+  // Stone-scale UVs on all granite and trim pieces (default box UVs streak like timber on long boxes)
+  for (const g of graniteGeos) applyWorldPlanarUVs(g, 0.45, 0.45);
+  for (const g of noShadowTrimGeos) applyWorldPlanarUVs(g, 0.45, 0.45);
   const dormGraniteMesh = new THREE.Mesh(mergeSafe(graniteGeos), palette.graniteMat);
   dormGraniteMesh.castShadow = true;
   dormGraniteMesh.receiveShadow = true;

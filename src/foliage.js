@@ -552,6 +552,25 @@ export function createFoliageComponent(textures, palette) {
     }
   });
 
+  // Shrub beds in the planted strips at both ends of the old dormitory (it stands back from the
+  // terrace edge; the edge railing runs in front of these beds, not in front of the windows)
+  const DORM_BED_Y = 2.06; // tier-1 terrace lawn top
+  for (const side of [-1, 1]) {
+    [-2.0, -1.62, -1.24, -0.86, -0.48, -0.1, 0.28].forEach((bz, idx) => {
+      const sr = mulberry32(2100 + idx * 17 + (side > 0 ? 0 : 500));
+      for (let k = 0; k < 3; k++) {
+        // bed between the end pier (x 7.50) and the terrace railing (x ~7.97)
+        dummy.position.set(side * 7.73 + (sr() - 0.5) * 0.08, DORM_BED_Y + 0.19 + sr() * 0.06, bz + (sr() - 0.5) * 0.24);
+        dummy.rotation.set((sr() - 0.5) * 0.3, sr() * Math.PI * 2, (sr() - 0.5) * 0.3);
+        const sc = 0.34 + sr() * 0.06;
+        dummy.scale.set(sc * 1.1, sc * 0.82, sc * 1.1);
+        dummy.updateMatrix();
+        camphorRimMatrices.push(dummy.matrix.clone());
+        camphorRimColors.push(gradCrownColor(_gShadeBot, _gShadeMid, _gShadeTop, 0.35 + k * 0.3));
+      }
+    });
+  }
+
   // Undergrowth hillside fern beds & multi-tier woodland shrubs across NW/W/N hillsides (MAJOR #2)
   for (let i = 0; i < 240; i++) {
     const eastSide = i >= 195;
