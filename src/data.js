@@ -55,7 +55,7 @@ export const CHAPTERS = [
         tag: 'ETHOS',
         stack: ['Pre-registered Falsifiers', 'Zero-CDN Procedural 3D', 'Static Shadow Baking'],
         description:
-          '拒绝只为旧流程打补丁式的“马拉火车”接口——无论是 Agent 架构还是个人主页，都应让底层系统逻辑、显存预算与视觉表达严丝合缝。',
+          '拒绝只为旧流程打补丁——无论是 Agent 架构还是个人主页，都应让底层系统逻辑、显存预算与视觉表达严丝合缝。',
         links: [],
       },
     ],
@@ -160,17 +160,6 @@ export const CHAPTERS = [
       '栈桥向澄澈东湖深处延伸。技术之外，以高工艺三维校园沙盘与交互式网页叙事，寻找愿意一起把狂想落地成可触碰作品的同路人。',
     badges: ['Scrollytelling', '3D Architectural Craft', 'Open to Collaborate'],
     items: [
-      {
-        title: 'Self-study · 《马拉火车》交互研学报告',
-        tag: 'HTML · ESSAY',
-        stack: ['HTML', 'Scrollytelling', 'Philosophy of Tech'],
-        description:
-          '从 1881 年唐胥铁路“马拉火车”出发，以滚动叙事网页剖析“中体西用”的妥协接口，并投射到现代 AI Agent 管线设计中的结构性张力。',
-        links: [
-          { label: '在线体验', url: 'https://armedhelicopter.github.io/Self-study/' },
-          { label: '源码仓库', url: 'https://github.com/ArmedHelicopter/Self-study' },
-        ],
-      },
       {
         title: 'OurSongs / 《收敛》 · 立体视觉叙事实验',
         tag: 'DESIGN · 3D NARRATIVE',
