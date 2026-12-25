@@ -6,8 +6,8 @@
 
 - **首页 (2.5D HD-2D 主版本)**：https://armedhelicopter.github.io/
 - **旧版备份归档**：
-  - [旧版 3D 沙盘 (`archive/v1/index.html`)](https://armedhelicopter.github.io/archive/v1/) · Git 分支 `archive/v1-legacy-main` / 标签 `v1.0-legacy-main` (`d8ea7f9`)
-  - [旧版 FPV 稳像实验版 (`archive/v1-fpv/index.html`)](https://armedhelicopter.github.io/archive/v1-fpv/) · Git 分支 `archive/v1-fpv-dev` (`100daa4`)
+  - 旧版 3D 沙盘 · Git 分支 `archive/v1-legacy-main` / 标签 `v1.0-legacy-main` (`d8ea7f9`)
+  - 旧版 FPV 稳像实验版 · Git 分支 `archive/v1-fpv-dev` (`100daa4`)
 
 ## 核心特性
 
